@@ -3,8 +3,11 @@
 
 FROM nvidia/cuda:12.4-cudnn-devel-ubuntu22.04
 
-LABEL maintainer="palideu"
+LABEL maintainer="miftahfaridhh"
 LABEL description="YOLOv8 Training Environment"
+LABEL org.opencontainers.image.source="https://github.com/miftahfaridhh/edge-ai-object-detection"
+LABEL org.opencontainers.image.description="YOLOv8 Object Detection Training for Edge AI"
+LABEL org.opencontainers.image.licenses="MIT"
 
 # Prevent interactive prompts
 ENV DEBIAN_FRONTEND=noninteractive

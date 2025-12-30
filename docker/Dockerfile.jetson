@@ -3,8 +3,11 @@
 
 FROM nvcr.io/nvidia/l4t-tensorrt:r8.5.2-runtime
 
-LABEL maintainer="palideu"
+LABEL maintainer="miftahfaridhh"
 LABEL description="YOLOv8 Inference on Jetson Nano"
+LABEL org.opencontainers.image.source="https://github.com/miftahfaridhh/edge-ai-object-detection"
+LABEL org.opencontainers.image.description="YOLOv8 Object Detection Inference for Jetson Nano"
+LABEL org.opencontainers.image.licenses="MIT"
 
 # Prevent interactive prompts
 ENV DEBIAN_FRONTEND=noninteractive
