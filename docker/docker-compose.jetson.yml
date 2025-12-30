@@ -1,0 +1,50 @@
+version: '3.8'
+
+# Docker Compose for Jetson Nano deployment
+# Usage: docker-compose -f docker-compose.jetson.yml up -d
+
+services:
+  detection-server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.jetson
+    container_name: jetson-detection
+    runtime: nvidia
+    restart: unless-stopped
+    environment:
+      - MODEL_PATH=/app/models/yolov8n.engine
+      - VIDEO_SOURCE=0
+      - CONF_THRESHOLD=0.25
+      - IOU_THRESHOLD=0.45
+      - INPUT_SIZE=416
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../models:/app/models:ro
+      - /tmp/argus_socket:/tmp/argus_socket
+    devices:
+      - /dev/video0:/dev/video0
+    deploy:
+      resources:
+        limits:
+          memory: 3G
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  default:
+    name: jetson-detection-network

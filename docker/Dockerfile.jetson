@@ -1,0 +1,71 @@
+# Inference Dockerfile for Jetson Nano
+# JetPack 4.6.6 (L4T R32.7.1) - CUDA 10.2, TensorRT 8.2
+
+FROM nvcr.io/nvidia/l4t-tensorrt:r8.5.2-runtime
+
+LABEL maintainer="palideu"
+LABEL description="YOLOv8 Inference on Jetson Nano"
+
+# Prevent interactive prompts
+ENV DEBIAN_FRONTEND=noninteractive
+
+# System dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3-pip \
+    python3-dev \
+    libopencv-dev \
+    python3-opencv \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    v4l-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+# Upgrade pip
+RUN pip3 install --upgrade pip setuptools wheel
+
+# Install Python dependencies
+# Note: Using specific versions compatible with Jetson
+RUN pip3 install \
+    numpy==1.24.4 \
+    pillow>=9.0.0 \
+    pycuda>=2022.1 \
+    fastapi>=0.109.0 \
+    uvicorn[standard]>=0.27.0 \
+    python-multipart>=0.0.6 \
+    websockets>=12.0 \
+    aiofiles>=23.0.0 \
+    httpx>=0.26.0 \
+    pydantic>=2.5.0 \
+    pyyaml>=6.0
+
+# Install ONNX Runtime for fallback (ARM64 build)
+# Pre-built wheel for Jetson: https://elinux.org/Jetson_Zoo
+RUN pip3 install onnxruntime-gpu || pip3 install onnxruntime
+
+# Create working directory
+WORKDIR /app
+
+# Copy application code
+COPY src/ /app/src/
+COPY models/ /app/models/
+COPY pyproject.toml /app/
+
+# Install project (inference only)
+RUN pip3 install -e ".[inference]"
+
+# Create directories
+RUN mkdir -p /app/models /app/logs
+
+# Set environment variables
+ENV PYTHONPATH=/app
+ENV CUDA_VISIBLE_DEVICES=0
+
+# Expose ports
+EXPOSE 8000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+# Run the server
+CMD ["python3", "-m", "uvicorn", "src.api.main:create_app", "--host", "0.0.0.0", "--port", "8000", "--factory"]

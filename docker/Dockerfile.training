@@ -1,0 +1,87 @@
+# Training Dockerfile for RTX 5090 Server
+# CUDA 13.0 + PyTorch 2.5 + Ultralytics
+
+FROM nvidia/cuda:12.4-cudnn-devel-ubuntu22.04
+
+LABEL maintainer="palideu"
+LABEL description="YOLOv8 Training Environment"
+
+# Prevent interactive prompts
+ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ=Asia/Jakarta
+
+# Python and system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.11 \
+    python3.11-dev \
+    python3.11-venv \
+    python3-pip \
+    git \
+    curl \
+    wget \
+    unzip \
+    ffmpeg \
+    libsm6 \
+    libxext6 \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    libgtk2.0-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set Python 3.11 as default
+RUN update-alternatives --install /usr/bin/python python /usr/bin/python3.11 1 \
+    && update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.11 1
+
+# Upgrade pip
+RUN python -m pip install --upgrade pip setuptools wheel
+
+# Install PyTorch with CUDA support
+RUN pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
+
+# Install Ultralytics and training dependencies
+RUN pip install \
+    ultralytics>=8.2.0 \
+    onnx>=1.15.0 \
+    onnxruntime-gpu>=1.17.0 \
+    onnxsim>=0.4.35 \
+    tensorrt>=10.0.0 \
+    opencv-python>=4.9.0 \
+    numpy>=1.26.0 \
+    pillow>=10.0.0 \
+    matplotlib>=3.8.0 \
+    seaborn>=0.13.0 \
+    pandas>=2.1.0 \
+    scipy>=1.11.0 \
+    tqdm>=4.66.0 \
+    pyyaml>=6.0 \
+    albumentations>=1.3.0 \
+    pycocotools>=2.0.7 \
+    tensorboard>=2.15.0
+
+# Install edge-ai-commons from local or git
+# Uncomment one of the following:
+# COPY edge-ai-commons /opt/edge-ai-commons
+# RUN pip install /opt/edge-ai-commons
+# OR install from git:
+# RUN pip install git+https://github.com/palideu/edge-ai-commons.git
+
+# Create working directory
+WORKDIR /workspace
+
+# Copy project files
+COPY pyproject.toml /workspace/
+COPY training/ /workspace/training/
+COPY src/ /workspace/src/
+
+# Install project
+RUN pip install -e ".[training]"
+
+# Create directories for data and models
+RUN mkdir -p /workspace/data /workspace/models /workspace/runs
+
+# Set environment variables
+ENV PYTHONPATH=/workspace
+ENV CUDA_DEVICE_ORDER=PCI_BUS_ID
+
+# Default command
+CMD ["python", "training/scripts/train.py", "--help"]

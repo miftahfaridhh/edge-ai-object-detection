@@ -1,0 +1,92 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "edge-ai-object-detection"
+version = "0.1.0"
+description = "Real-time object detection with YOLOv8 for Edge AI deployment"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.8"
+authors = [
+    {name = "Edge AI Portfolio"}
+]
+keywords = ["edge-ai", "object-detection", "yolo", "tensorrt", "jetson"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+dependencies = [
+    "edge-ai-commons[inference,api,metrics]",
+    "numpy>=1.19.0",
+    "opencv-python-headless>=4.5.0",
+    "pydantic>=2.0.0",
+]
+
+[project.optional-dependencies]
+training = [
+    "ultralytics>=8.0.0",
+    "torch>=2.0.0",
+    "torchvision>=0.15.0",
+    "onnx>=1.14.0",
+    "onnxsim>=0.4.0",
+    "tensorboard>=2.10.0",
+    "wandb>=0.15.0",
+    "albumentations>=1.3.0",
+    "matplotlib>=3.5.0",
+    "seaborn>=0.12.0",
+]
+
+inference = [
+    "pycuda>=2022.1",
+]
+
+dev = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0",
+    "pytest-cov>=4.0.0",
+    "httpx>=0.24.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+    "mypy>=1.0.0",
+]
+
+[project.scripts]
+detection-server = "src.api.main:run_server"
+
+[project.urls]
+Homepage = "https://github.com/yourusername/edge-ai-object-detection"
+Repository = "https://github.com/yourusername/edge-ai-object-detection"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.black]
+line-length = 100
+target-version = ["py38", "py39", "py310"]
+
+[tool.ruff]
+line-length = 100
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"

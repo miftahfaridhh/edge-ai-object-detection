@@ -1,0 +1,106 @@
+version: '3.8'
+
+services:
+  # Development server (for local testing with GPU)
+  detection-server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.training
+    container_name: detection-server
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility,video
+      - MODEL_PATH=/workspace/models/yolov8n.engine
+      - VIDEO_SOURCE=0
+      - CONF_THRESHOLD=0.25
+      - IOU_THRESHOLD=0.45
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../src:/workspace/src:ro
+      - ../models:/workspace/models
+      - ../data:/workspace/data
+      - /dev/video0:/dev/video0
+    devices:
+      - /dev/video0:/dev/video0
+    command: >
+      uvicorn src.api.main:create_app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+      --factory
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Training container
+  training:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.training
+    container_name: detection-training
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    volumes:
+      - ../training:/workspace/training
+      - ../models:/workspace/models
+      - ../data:/workspace/data
+      - ../runs:/workspace/runs
+    working_dir: /workspace
+    command: ["python", "training/scripts/train.py", "--help"]
+    profiles:
+      - training
+
+  # Frontend development server
+  frontend:
+    image: node:20-alpine
+    container_name: detection-frontend
+    working_dir: /app
+    ports:
+      - "5173:5173"
+    volumes:
+      - ../frontend:/app
+      - /app/node_modules
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - detection-server
+
+  # Prometheus for metrics (optional)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: detection-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    profiles:
+      - monitoring
+
+  # Grafana for visualization (optional)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: detection-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    profiles:
+      - monitoring
+
+volumes:
+  grafana-data:
+
+networks:
+  default:
+    name: detection-network
